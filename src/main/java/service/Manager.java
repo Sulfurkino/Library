@@ -12,9 +12,11 @@ public class Manager {
     private Library library;
     private int id = 0;
     private Searcher searcher;
+    private BorrowStats borrowStats;
     public Manager(Library library) {
         this.library = library;
         this.searcher = new Searcher(library);
+        this.borrowStats = new BorrowStats(library);
     }
 
     public SearchResult search(
@@ -90,6 +92,10 @@ public class Manager {
         library.addBooks(books);
     }
 
+    public Map<Integer, Map<String, BorrowedBookStat>> getBorrowedStats(){
+        BorrowStats borrowStats = new BorrowStats(library);
+        return borrowStats.getBorrowedStats();
+    }
     //выдача нескольких книг читателю
     public OperationResult giveSeveralBooks(int readerId, List<Integer> booksId) {
         if (booksId == null || booksId.isEmpty()) {
@@ -166,47 +172,6 @@ public class Manager {
 
         return new OperationResult(isSuccessful, resultMessage);
 
-    }
-
-    //Статистика выданных книг
-    public Map<Integer, Map<String, BorrowedBookStat>> getBorrowedStats() {
-
-        Map<Integer, Map<String, BorrowedBookStat>> result = new TreeMap<>();
-
-        for (Reader reader : library.getReaders().values()) {
-            for (Book book : reader.getBooks()) {
-
-                int decade = (book.getPublishYear() / 10) * 10;
-
-                result.putIfAbsent(decade, new TreeMap<>());
-
-                Map<String, BorrowedBookStat> books = result.get(decade);
-
-                BorrowedBookStat stat = books.get(book.getBookName());
-
-                if (stat == null) {
-                    stat = new BorrowedBookStat(
-                            0,
-                            new ArrayList<>()
-                    );
-                    books.put(book.getBookName(), stat);
-                }
-
-                stat.setCount(stat.getCount() + 1);
-
-                if (!stat.getReaderNames().contains(reader.getName())) {
-                    stat.getReaderNames().add(reader.getName());
-                }
-            }
-        }
-
-        for (Map<String, BorrowedBookStat> books : result.values()) {
-            for (BorrowedBookStat stat : books.values()) {
-                stat.getReaderNames().sort(String::compareTo);
-            }
-        }
-
-        return result;
     }
 
     public List<LibraryProblem> validateLibrary() {
