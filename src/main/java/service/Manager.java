@@ -11,9 +11,25 @@ import java.util.stream.Collectors;
 public class Manager {
     private Library library;
     private int id = 0;
-
+    private Searcher searcher;
     public Manager(Library library) {
         this.library = library;
+        this.searcher = new Searcher(library);
+    }
+
+    public SearchResult search(
+            String namePart,
+            Integer minYear,
+            Integer maxYear,
+            Boolean isAvailable,
+            int page,
+            int pageSize) {
+        return searcher.search(namePart,
+                minYear,
+                maxYear,
+                isAvailable,
+                page,
+                pageSize);
     }
 
     public int generateId() {
@@ -28,12 +44,12 @@ public class Manager {
         library.addBook(newBook);
     }
 
-    public void removeBook(Book bookToRemove) {
-        library.removeBook(bookToRemove);
-    }
-
     public Optional<Book> findBookByName(String bookName) {
         return library.findBookByName(bookName);
+    }
+
+    public void removeBook(Book bookToRemove) {
+        library.removeBook(bookToRemove);
     }
 
     public void returnBook(int bookId,int readerId) {
@@ -209,87 +225,6 @@ public class Manager {
         return result;
     }
 
-    public SearchResult search(
-            String namePart,
-            Integer minYear,
-            Integer maxYear,
-            Boolean isAvailable,
-            int page,
-            int pageSize) {
-
-        if (page < 0 || pageSize <= 0) {
-            throw new IllegalArgumentException("Некорректный номер или размер страницы");
-        }
-
-        if (minYear != null && maxYear != null
-                && minYear > maxYear) {
-            throw new IllegalArgumentException("Минимальный год больше максимального");
-        }
-
-        List<Book> resultList = new ArrayList<>(getAllBooks());
-
-        if (namePart != null) {
-            String name = namePart.trim().toLowerCase();
-
-            if (!name.isEmpty()) {
-                resultList = resultList.stream()
-                        .filter(book -> book.getBookName()
-                                .toLowerCase()
-                                .contains(name))
-                        .toList();
-            }
-        }
-
-        if (minYear != null) {
-            resultList = resultList.stream()
-                    .filter(book -> book.getPublishYear() >= minYear)
-                    .toList();
-        }
-
-        if (maxYear != null ) {
-            resultList = resultList.stream()
-                    .filter(book -> book.getPublishYear() <= maxYear)
-                    .toList();
-        }
-
-        if (isAvailable != null ) {
-            boolean available = isAvailable;
-
-            resultList = resultList.stream()
-                    .filter(book -> book.isAvailable() == available)
-                    .toList();
-        }
-
-        resultList = new ArrayList<>(resultList);
-
-        resultList.sort(
-                Comparator.comparingInt(Book::getPublishYear)
-                        .reversed()
-                        .thenComparing(Book::getBookName)
-                        .thenComparingInt(Book::getId)
-        );
-
-        int total = resultList.size();
-
-        int from = page * pageSize;
-
-        if (from >= total) {
-            return new SearchResult(new ArrayList<>(), total);
-        }
-
-        int to = Math.min(from + pageSize, total);
-
-        List<BookView> books = resultList.subList(from, to).stream()
-                .map(book -> new BookView(
-                        book.getPublishYear(),
-                        book.getBookName(),
-                        book.getId(),
-                        book.isAvailable()
-                ))
-                .toList();
-
-        return new SearchResult(books, total);
-    }
     public Map<Integer, List<Integer>> getBookReadersHistory(){
         return getAllReaders().stream()
                 .flatMap(reader ->
