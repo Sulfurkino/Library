@@ -1,22 +1,26 @@
 package service;
 
+import dto.SearchQuery;
 import dto.SearchResult;
 import model.*;
-import utils.StatusRules;
 
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class Manager {
-    private Library library;
+    private final Library library;
+    private final Searcher searcher;
+    private final LibraryValidator libraryValidator;
+    private final BorrowStats borrowStats;
+
     private int id = 0;
-    private Searcher searcher;
-    private BorrowStats borrowStats;
+
     public Manager(Library library) {
         this.library = library;
         this.searcher = new Searcher(library);
         this.borrowStats = new BorrowStats(library);
+        this.libraryValidator = new LibraryValidator(library);
     }
 
     public SearchResult search(
@@ -25,13 +29,16 @@ public class Manager {
             Integer maxYear,
             Boolean isAvailable,
             int page,
-            int pageSize) {
-        return searcher.search(namePart,
+            int pageSize,
+            LocalDate deadline) {
+        SearchQuery searchQuery = new SearchQuery(namePart,
                 minYear,
                 maxYear,
                 isAvailable,
                 page,
-                pageSize);
+                pageSize,
+                deadline);
+        return searcher.search(searchQuery);
     }
 
     public int generateId() {
@@ -44,6 +51,14 @@ public class Manager {
         Book newBook = new Book(bookName, bookId, publishYear);
 
         library.addBook(newBook);
+    }
+
+    public void addReader(String readerName) {
+        int readerId = generateId();
+
+        Reader newReader = new Reader(readerId, readerName);
+
+        library.addReader(newReader);
     }
 
     public Optional<Book> findBookByName(String bookName) {
@@ -93,7 +108,6 @@ public class Manager {
     }
 
     public Map<Integer, Map<String, BorrowedBookStat>> getBorrowedStats(){
-        BorrowStats borrowStats = new BorrowStats(library);
         return borrowStats.getBorrowedStats();
     }
     //выдача нескольких книг читателю
@@ -175,19 +189,7 @@ public class Manager {
     }
 
     public List<LibraryProblem> validateLibrary() {
-        List<LibraryProblem> result = new ArrayList<>();
-
-        //id книги встречается несколько раз
-        // у читателя есть книга, отсутствующая в каталоге
-        result.addAll(new TwoRulesTask().findProblems(library));
-
-        //книга находится у читателя, но помечена доступной
-        //книга недоступна, но ни у одного читателя ее нет
-        result.addAll(StatusRules.find(getAllBooks(), getAllReaders()));
-
-        result.sort(ReportOrder.byBookAndType());
-
-        return result;
+        return libraryValidator.validate();
     }
 
     public Map<Integer, List<Integer>> getBookReadersHistory(){

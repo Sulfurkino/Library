@@ -29,4 +29,10 @@ class ManagerSearchTest {
 
         assertEquals(Optional.empty(), actual);
     }
+
+    @Test
+    void shouldFilterBooksByDeadline(){
+        Manager manager = new Manager(new Library());
+
+    }
 }

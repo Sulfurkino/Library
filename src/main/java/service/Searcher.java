@@ -1,5 +1,6 @@
 package service;
 
+import dto.SearchQuery;
 import dto.SearchResult;
 import model.Book;
 import model.BookView;
@@ -13,27 +14,25 @@ import java.util.Optional;
 public class Searcher {
     private final Library library;
 
-    public SearchResult search(
-            String namePart,
-            Integer minYear,
-            Integer maxYear,
-            Boolean isAvailable,
-            int page,
-            int pageSize) {
+    public Searcher(Library library) {
+        this.library = library;
+    }
 
-        if (page < 0 || pageSize <= 0) {
+    public SearchResult search(SearchQuery searchQuery) {
+
+        if (searchQuery.page() < 0 || searchQuery.pageSize() <= 0) {
             throw new IllegalArgumentException("Некорректный номер или размер страницы");
         }
 
-        if (minYear != null && maxYear != null
-                && minYear > maxYear) {
+        if (searchQuery.minYear() != null && searchQuery.maxYear() != null
+                && searchQuery.minYear() > searchQuery.maxYear()) {
             throw new IllegalArgumentException("Минимальный год больше максимального");
         }
 
         List<Book> resultList = new ArrayList<>(library.getAllBooks());
 
-        if (namePart != null) {
-            String name = namePart.trim().toLowerCase();
+        if (searchQuery.namePart() != null) {
+            String name = searchQuery.namePart().trim().toLowerCase();
 
             if (!name.isEmpty()) {
                 resultList = resultList.stream()
@@ -44,23 +43,29 @@ public class Searcher {
             }
         }
 
-        if (minYear != null) {
+        if (searchQuery.minYear() != null) {
             resultList = resultList.stream()
-                    .filter(book -> book.getPublishYear() >= minYear)
+                    .filter(book -> book.getPublishYear() >= searchQuery.minYear())
                     .toList();
         }
 
-        if (maxYear != null ) {
+        if (searchQuery.maxYear() != null ) {
             resultList = resultList.stream()
-                    .filter(book -> book.getPublishYear() <= maxYear)
+                    .filter(book -> book.getPublishYear() <= searchQuery.maxYear())
                     .toList();
         }
 
-        if (isAvailable != null ) {
-            boolean available = isAvailable;
+        if (searchQuery.isAvailable() != null ) {
+            boolean available = searchQuery.isAvailable();
 
             resultList = resultList.stream()
                     .filter(book -> book.isAvailable() == available)
+                    .toList();
+        }
+
+        if (searchQuery.deadline() != null){
+            resultList = resultList.stream()
+                    .filter(book -> book.getDueDate().isAfter(searchQuery.deadline()))
                     .toList();
         }
 
@@ -75,13 +80,13 @@ public class Searcher {
 
         int total = resultList.size();
 
-        int from = page * pageSize;
+        int from = searchQuery.page() * searchQuery.pageSize();
 
         if (from >= total) {
             return new SearchResult(new ArrayList<>(), total);
         }
 
-        int to = Math.min(from + pageSize, total);
+        int to = Math.min(from + searchQuery.pageSize(), total);
 
         List<BookView> books = resultList.subList(from, to).stream()
                 .map(book -> new BookView(
@@ -95,7 +100,5 @@ public class Searcher {
         return new SearchResult(books, total);
     }
 
-    public Searcher(Library library) {
-        this.library = library;
-    }
+
 }

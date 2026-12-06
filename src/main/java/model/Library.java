@@ -24,6 +24,10 @@ public class Library {
         return books.get(bookId);
     }
 
+    public void addReader(Reader reader){
+        readers.put(reader.getId(), reader);
+    }
+
     public Optional<Book> findBookById(int bookId) {
         return Optional.ofNullable(books.get(bookId));
     }

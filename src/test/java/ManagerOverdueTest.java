@@ -16,11 +16,19 @@ public class ManagerOverdueTest {
         Manager manager = new Manager(library);
         library.addBook(new Book(" JAVA ", 7, 2021));
         Reader reader = new Reader(1,"Pete");
+
+        library.addReader(reader);
+
         library.borrowBook(7,1, LocalDate.of(2026,11,1));
 
-        var expected = manager.getOverdueBookIds(LocalDate.of(2026,11,15));
+        var expectedOn15 = manager.getOverdueBookIds(LocalDate.of(2026,11,15));
         var actual = List.of();
 
-        assertEquals(expected,actual);
+        assertEquals(expectedOn15,actual);
+
+        var expectedOn16 = manager.getOverdueBookIds(LocalDate.of(2026,11,16));
+        var actual1 = List.of(7);
+
+        assertEquals(expectedOn16,actual1);
     }
 }
