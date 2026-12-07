@@ -9,7 +9,8 @@ import model.Library;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 public class Searcher {
     private final Library library;
@@ -29,47 +30,45 @@ public class Searcher {
             throw new IllegalArgumentException("Минимальный год больше максимального");
         }
 
-        List<Book> resultList = new ArrayList<>(library.getAllBooks());
+        List<Predicate<Book>> filters = new ArrayList<>();
 
         if (searchQuery.namePart() != null) {
             String name = searchQuery.namePart().trim().toLowerCase();
 
             if (!name.isEmpty()) {
-                resultList = resultList.stream()
-                        .filter(book -> book.getBookName()
-                                .toLowerCase()
-                                .contains(name))
-                        .toList();
+                filters.add(BookFilters.nameContains(name));
             }
         }
 
         if (searchQuery.minYear() != null) {
-            resultList = resultList.stream()
-                    .filter(book -> book.getPublishYear() >= searchQuery.minYear())
-                    .toList();
+            filters.add(BookFilters.yearFrom(searchQuery.minYear()));
         }
 
         if (searchQuery.maxYear() != null ) {
-            resultList = resultList.stream()
-                    .filter(book -> book.getPublishYear() <= searchQuery.maxYear())
-                    .toList();
+            filters.add(BookFilters.yearTo(searchQuery.maxYear()));
         }
 
         if (searchQuery.isAvailable() != null ) {
-            boolean available = searchQuery.isAvailable();
-
-            resultList = resultList.stream()
-                    .filter(book -> book.isAvailable() == available)
-                    .toList();
+            filters.add(BookFilters.available(searchQuery.isAvailable()));
         }
 
         if (searchQuery.deadline() != null){
-            resultList = resultList.stream()
-                    .filter(book -> book.getDueDate().isAfter(searchQuery.deadline()))
-                    .toList();
+            filters.add(BookFilters.overdueOn(searchQuery.deadline()));
         }
 
-        resultList = new ArrayList<>(resultList);
+        return search(filters, searchQuery.page(), searchQuery.pageSize());
+    }
+
+    public SearchResult search(List<Predicate<Book>> filters, int page, int pageSize){
+        if (page < 0 || pageSize <= 0) {
+            throw new IllegalArgumentException("Некорректный номер или размер страницы");
+        }
+        List<Book> resultList = new ArrayList<>(library.getAllBooks());
+
+        resultList = resultList.stream()
+                .filter(book -> filters.stream()
+                        .allMatch(filter -> filter.test(book)))
+                .collect(Collectors.toCollection(ArrayList::new));
 
         resultList.sort(
                 Comparator.comparingInt(Book::getPublishYear)
@@ -80,13 +79,13 @@ public class Searcher {
 
         int total = resultList.size();
 
-        int from = searchQuery.page() * searchQuery.pageSize();
+        int from = page * pageSize;
 
         if (from >= total) {
             return new SearchResult(new ArrayList<>(), total);
         }
 
-        int to = Math.min(from + searchQuery.pageSize(), total);
+        int to = Math.min(from + pageSize, total);
 
         List<BookView> books = resultList.subList(from, to).stream()
                 .map(book -> new BookView(
@@ -99,6 +98,4 @@ public class Searcher {
 
         return new SearchResult(books, total);
     }
-
-
 }
