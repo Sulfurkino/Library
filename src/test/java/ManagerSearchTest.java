@@ -2,7 +2,7 @@ import model.Book;
 import model.Library;
 import model.Reader;
 import org.junit.jupiter.api.Test;
-import service.BookFilters;
+import utils.BookFilters;
 import service.Manager;
 import service.Searcher;
 

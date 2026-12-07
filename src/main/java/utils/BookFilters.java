@@ -1,4 +1,4 @@
-package service;
+package utils;
 
 import model.Book;
 
@@ -9,7 +9,7 @@ public class BookFilters {
     public static Predicate<Book> nameContains(String name){
         return book -> book.getBookName()
                 .toLowerCase()
-                .contains(name);
+                .contains(name.toLowerCase().trim());
     };
     public static Predicate<Book> yearFrom(int year){
         return book -> book.getPublishYear() >= year;

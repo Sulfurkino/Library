@@ -5,6 +5,7 @@ import dto.SearchResult;
 import model.Book;
 import model.BookView;
 import model.Library;
+import utils.BookFilters;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -33,7 +34,7 @@ public class Searcher {
         List<Predicate<Book>> filters = new ArrayList<>();
 
         if (searchQuery.namePart() != null) {
-            String name = searchQuery.namePart().trim().toLowerCase();
+            String name = searchQuery.namePart();
 
             if (!name.isEmpty()) {
                 filters.add(BookFilters.nameContains(name));
